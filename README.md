@@ -1,31 +1,26 @@
-# SHARIF ANTI-LINK BOT — Render + Pairing Code
+# SHARIF ANTI-LINK BOT — Render + Pairing Code (Updated)
 
 WhatsApp group moderation bot using Node.js and Baileys. It removes links from non-admin group members, warns them, and removes repeat offenders after the configured warning limit.
 
-## Commands (group admins only)
-- `!antilink on` — enable anti-link in this group
-- `!antilink off` — disable anti-link in this group
-- `!allowlink example.com` — allow a website domain (subdomains are allowed)
-- `!unallowlink example.com` — remove a domain from the allowlist
-- `!warnings` — show your warning count
-- `!warnings 256700000000` — show a member's warning count
-- `!help` — show commands
+## Admin commands
+- `!antilink on` / `!antilink off`
+- `!allowlink example.com`
+- `!unallowlink example.com`
+- `!warnings` / `!warnings 256700000000`
+- `!help`
 
-Group admins are exempt from link removal. The bot itself must be a group admin to delete messages or remove members.
+Group admins are exempt. The bot must be a group admin to delete messages or remove repeat offenders.
 
-## Deploy on Render
-1. Create a GitHub account and a new repository.
-2. Upload the contents of this ZIP to the repository (not the ZIP file itself).
-3. In Render, choose **New + → Blueprint** and connect the repository containing `render.yaml`.
-4. Render will create a Background Worker. Choose a paid worker plan if required; Render free web services are not a reliable always-on bot host.
-5. In the service Environment settings, set `WHATSAPP_NUMBER` to your full international phone number with country code, digits only (no `+`, spaces, or dashes).
-6. Deploy. Open **Logs** and look for `PAIRING CODE: XXXX-XXXX`.
-7. On your phone, open WhatsApp → Linked devices → Link a device → Link with phone number, then enter the code shown in Render logs.
-8. Keep the Render persistent disk mounted at `/var/data`. It stores your login session and group settings. Do not delete it unless you intend to pair again.
+## Deploy/update on Render
+1. Upload the project files to your GitHub repository, replacing the old `index.js` and `package.json`.
+2. In Render, open your service → Environment and set `WHATSAPP_NUMBER` to the account number being linked, international country code + number, digits only (no plus, spaces or dashes).
+3. Confirm the persistent disk is mounted at `/var/data`, with `SESSION_DIR=/var/data/auth_info` and `DATA_DIR=/var/data/data`.
+4. Deploy the latest commit, then open Logs.
+5. The updated code requests a pairing code on the socket's `connecting` event instead of using a fixed 3-second timer. Look for `PAIRING CODE: XXXX-XXXX`.
+6. On the WhatsApp account being linked: Settings/three dots → Linked devices → Link a device → Link with phone number instead → enter the fresh code promptly.
 
-## Important
-- Never share your pairing code or saved auth files. They give access to your WhatsApp session.
-- Use a separate bot number if possible. Pairing your personal account means the bot acts as that account.
-- Baileys is an unofficial WhatsApp Web client. WhatsApp may restrict or log out unofficial clients; use responsibly and follow WhatsApp's terms.
-- Keep dependencies updated and check Baileys/Render documentation if WhatsApp changes its connection flow.
-- The bot only moderates group messages it receives while connected. It is not a WhatsApp Business API bot.
+## If pairing still fails
+Pairing-code linking is a known area of instability in unofficial Baileys clients; code generation does not guarantee WhatsApp will accept the link. If the fresh code is rejected again, stop repeated attempts for a while to avoid rate limits and send the Render log lines around the connection close (hide the pairing code and phone number). A QR-based link may be a fallback if available in a future bot build.
+
+## Security
+Never publish pairing codes, session/auth files, or credentials. Prefer a separate bot number. Baileys is an unofficial WhatsApp Web client and can be restricted or logged out by WhatsApp.

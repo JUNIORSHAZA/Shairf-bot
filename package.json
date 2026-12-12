@@ -1,12 +1,16 @@
 {
   "name": "sharif-anti-link-bot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "WhatsApp group anti-link moderation bot using Baileys and Render Background Worker",
   "main": "index.js",
-  "scripts": { "start": "node index.js" },
-  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
-    "@whiskeysockets/baileys": "^6.7.18",
-    "pino": "^9.6.0"
+    "@whiskeysockets/baileys": "6.7.24",
+    "pino": "9.6.0"
   }
 }

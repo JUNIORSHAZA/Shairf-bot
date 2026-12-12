@@ -74,30 +74,52 @@ async function startBot() {
     syncFullHistory: false
   });
 
-  if (!sock.authState.creds.registered && PHONE_NUMBER) {
-    setTimeout(async () => {
-      try {
-        const code = await sock.requestPairingCode(PHONE_NUMBER);
-        logger.info(`PAIRING CODE: ${code}`);
-        logger.info("Open WhatsApp > Linked devices > Link a device > Link with phone number, then enter this code.");
-      } catch (e) {
-        logger.error({ err: e }, "Pairing code request failed. Check WHATSAPP_NUMBER (country code, digits only).");
-      }
-    }, 3000);
-  } else if (!sock.authState.creds.registered) {
+  let pairingCodeRequested = false;
+
+  if (!sock.authState.creds.registered && !PHONE_NUMBER) {
     logger.warn("Set WHATSAPP_NUMBER in Render Environment to request a pairing code.");
   }
 
-  sock.ev.on("creds.update", saveCreds);
+  // Request the code only after the socket starts connecting. Avoid fixed-delay
+  // requests that can happen before the WhatsApp handshake is ready.
+  sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
+    if (
+      connection === "connecting" &&
+      !sock.authState.creds.registered &&
+      PHONE_NUMBER &&
+      !pairingCodeRequested
+    ) {
+      pairingCodeRequested = true;
+      try {
+        const rawCode = await sock.requestPairingCode(PHONE_NUMBER);
+        const code = String(rawCode || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+        const formattedCode = code.length > 4
+          ? `${code.slice(0, 4)}-${code.slice(4)}`
+          : code;
+        logger.info(`PAIRING CODE: ${formattedCode}`);
+        logger.info("On WhatsApp: Linked devices > Link a device > Link with phone number instead, then enter the code.");
+        logger.info("Enter the code promptly. Never share it with anyone.");
+      } catch (e) {
+        pairingCodeRequested = false;
+        logger.error({ err: e?.message || e }, "Pairing code request failed. Verify WHATSAPP_NUMBER and wait before retrying.");
+      }
+    }
 
-  sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
     if (connection === "open") logger.info("WhatsApp connected successfully.");
     if (connection === "close") {
       const status = lastDisconnect?.error?.output?.statusCode;
       const shouldReconnect = status !== DisconnectReason.loggedOut;
-      logger.warn(`Connection closed. Reconnect: ${shouldReconnect}`);
+      logger.warn(`Connection closed. Status: ${status || "unknown"}. Reconnect: ${shouldReconnect}`);
       if (shouldReconnect) setTimeout(startBot, 5000);
       else logger.error("Logged out. Clear saved auth session and pair again.");
+    }
+  });
+
+  sock.ev.on("creds.update", async () => {
+    try {
+      await saveCreds();
+    } catch (e) {
+      logger.error({ err: e?.message || e }, "Could not save WhatsApp credentials.");
     }
   });
 
