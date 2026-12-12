@@ -1,0 +1,22 @@
+services:
+  - type: worker
+    name: sharif-anti-link-bot
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    disk:
+      name: whatsapp-session
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: WHATSAPP_NUMBER
+        sync: false
+      - key: SESSION_DIR
+        value: /var/data/auth_info
+      - key: DATA_DIR
+        value: /var/data/data
+      - key: COMMAND_PREFIX
+        value: "!"
+      - key: WARN_LIMIT
+        value: "3"
